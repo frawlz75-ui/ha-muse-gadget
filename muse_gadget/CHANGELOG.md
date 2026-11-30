@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 — 2026-11-30
+
+- Fix build.yaml too: the Supervisor rejected `python:3.13-slim-trixie`
+  (its image-reference pattern requires a registry/namespace path) and
+  silently fell back to its default base. Values are now the full
+  `docker.io/library/python:3.13-slim-trixie`. The literal FROM from
+  0.2.1 stays, so the build no longer depends on build.yaml at all.
+  (0.2.1 itself was never built: the app store retried 0.2.0 before
+  refreshing.)
+
 ## 0.2.1 — 2026-11-30
 
 - Fix first install build: the Supervisor supplies its own Alpine base
