@@ -1,0 +1,26 @@
+name: Muse Gadget
+version: 0.2.0
+slug: muse_gadget
+description: >-
+  Muse Home Link gadget powered by Meta's Muse Gadget SDK (Linux), running
+  on this Home Assistant host, with the HA chat panel bridge built in.
+url: https://github.com/frawlz75-ui/ha-muse-gadget
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+host_dbus: true
+ports:
+  8765/tcp: null
+ports_description:
+  8765/tcp: HA panel bridge (hassio network only; not published to the LAN)
+options:
+  sdk_token: ""
+  bridge_secret: ""
+  pair_on_start: true
+schema:
+  sdk_token: password
+  bridge_secret: password
+  pair_on_start: bool
