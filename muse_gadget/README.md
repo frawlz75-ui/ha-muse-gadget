@@ -12,10 +12,12 @@ What's in the image:
   (`MUSEGADGET_REF` in the Dockerfile). Rebuilding the app with a newer pin
   is the gadget upgrade.
 - The HA chat panel bridge (`muse_socket_bridge.py`), started by `run.sh`
-  on port 8765. HA core reaches it by the app's hostname on the hassio
-  network; the port is never published to the LAN. The bridge checks a
-  shared secret (`X-Bridge-Secret`) against the `bridge_secret` app option
-  and refuses every request when no secret is set.
+  on port 8765. The app runs on the host network (the gadget's pairing
+  replies make a live reachability check that was intermittently slow
+  through the container's bridged network), so HA core reaches the bridge
+  at the host's address on port 8765. The bridge checks a shared secret
+  (`X-Bridge-Secret`) against the `bridge_secret` app option and refuses
+  every request when no secret is set.
 
 ## Configuration
 

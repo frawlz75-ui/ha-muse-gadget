@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.3 — 2026-11-30
+
+- Switch the app to host networking. Pairing logs showed the gadget's
+  device_info reply sometimes taking 2–4 seconds: it blocks on a live
+  TCP reachability check to api.muse.ai, and through the app container's
+  bridged network that check is intermittently slow, so the phone hangs
+  up before the answer arrives and the pairing flow dies at different
+  steps. On the host network the check runs on the Pi's own connection.
+  Tradeoff: the panel bridge port (8765) now binds on the host and is
+  reachable on the LAN; it remains protected by its shared secret.
+  The hassio-network port declaration is removed (unused with host
+  networking); the integration's bridge_url must point at the host.
+
 ## 0.2.2 — 2026-11-30
 
 - Fix build.yaml too: the Supervisor rejected `python:3.13-slim-trixie`

@@ -1,5 +1,5 @@
 name: Muse Gadget
-version: 0.2.2
+version: 0.2.3
 slug: muse_gadget
 description: >-
   Muse Home Link gadget powered by Meta's Muse Gadget SDK (Linux), running
@@ -12,10 +12,7 @@ init: false
 startup: application
 boot: auto
 host_dbus: true
-ports:
-  8765/tcp: null
-ports_description:
-  8765/tcp: HA panel bridge (hassio network only; not published to the LAN)
+host_network: true
 options:
   sdk_token: ""
   bridge_secret: ""
