@@ -1,5 +1,7 @@
-ARG BUILD_FROM
-FROM $BUILD_FROM
+# Pinned literally, not via BUILD_FROM: the current Supervisor passes its
+# own Alpine base as BUILD_FROM and ignores build.yaml, and this build
+# needs Debian (apt python3-dbus / python3-gi, like the SDK's install.sh).
+FROM python:3.13-slim-trixie
 
 # Muse Gadget SDK commit this build of the app ships. Bumping this and the
 # app version in config.yaml is the whole gadget upgrade.

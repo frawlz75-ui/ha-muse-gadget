@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — 2026-11-30
+
+- Fix first install build: the Supervisor supplies its own Alpine base
+  image as BUILD_FROM (ignoring build.yaml), so the apt-based build failed
+  with "apt-get: not found". The Dockerfile now pins the Debian base image
+  literally in FROM.
+
 ## 0.2.0 — 2026-11-30
 
 - Packaged as a GitHub add-on repository app (was a hand-installed local app).
