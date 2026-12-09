@@ -5,7 +5,7 @@ FROM python:3.13-slim-trixie
 
 # Muse Gadget SDK commit this build of the app ships. Bumping this and the
 # app version in config.yaml is the whole gadget upgrade.
-ARG MUSEGADGET_REF=11995aabfb415dd3818a0ab62234b8e0b6da4c46
+ARG MUSEGADGET_REF=e1daf8d6da2065692204311d57d9ac4bab690e97
 
 ENV DEBIAN_FRONTEND=noninteractive
 

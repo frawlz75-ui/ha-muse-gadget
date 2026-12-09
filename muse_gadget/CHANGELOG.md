@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.4 — 2026-12-09
+
+- Gadget code updated to Muse Gadget SDK main at e1daf8d (2026-12-09),
+  from 11995aab (2026-11-30). Linux-side changes in that range:
+  - Live calls: Linux gadgets no longer announce the mcu-wearable device
+    class, which could get them refused from live call admission (#587).
+  - Realtime voice: display-less gadgets now send "screen": false (#640).
+  - Setup: the gadget connects to the VM the Muse app used during
+    setup (#644).
+  - Tokens are only sent within their origin (#570); installer rerun and
+    validation fixes (#574, #594).
+  The rest of the range is ESP32 firmware, new boards, tests and docs,
+  which do not affect this app.
+
 ## 0.2.3 — 2026-11-30
 
 - Switch the app to host networking. Pairing logs showed the gadget's
