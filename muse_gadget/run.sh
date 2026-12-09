@@ -45,6 +45,8 @@ python3 /opt/muse-bridge/muse_socket_bridge.py "$BRIDGE_PORT" &
 echo "[muse-gadget] panel bridge requested on port $BRIDGE_PORT (check listener logs)"
 
 export MUSEGADGET_BLE_ADAPTER="$(jq -r '.ble_adapter // ""' "$OPTIONS")"
+export MUSEGADGET_PAIRING_SSID="$(jq -r '.pairing_ssid // ""' "$OPTIONS")"
+export MUSEGADGET_BLE_PACKET_BYTES="$(jq -r '.ble_packet_bytes // 160' "$OPTIONS")"
 PAIR_ON_START="$(jq -r 'if has("pair_on_start") then .pair_on_start else true end' "$OPTIONS")"
 if [ ! -f "$STATE_DIR/pairing.json" ] && [ "$PAIR_ON_START" = "true" ]; then
   echo "[muse-gadget] not paired yet; opening pairing windows until paired (10 minutes each)"

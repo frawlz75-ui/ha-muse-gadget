@@ -46,6 +46,16 @@ class NetworkTests(unittest.TestCase):
         finally:
             cache.stop()
 
+    def test_configured_ssid_preserves_spaces_and_never_requires_password(self):
+        with patch.dict(os.environ, {"MUSEGADGET_PAIRING_SSID": " Home WiFi "}):
+            self.assertEqual(CachedNetwork().current_connection_entry(),
+                             {"ssid": " Home WiFi ", "rssi": -40, "secure": False})
+
+    def test_oversize_ssid_falls_back(self):
+        with patch.dict(os.environ, {"MUSEGADGET_PAIRING_SSID": "é" * 17}):
+            self.assertEqual(CachedNetwork().current_connection_entry()["ssid"],
+                             network.CURRENT_CONNECTION_LABEL)
+
 
 class AdapterTests(unittest.TestCase):
     def setUp(self):
@@ -88,6 +98,49 @@ class AdapterTests(unittest.TestCase):
         disconnect(target)
         callback.assert_called_once_with()
         self.assertIsNone(server._device_path)
+
+
+    def test_packet_cap_respects_negotiated_mtu(self):
+        with patch.dict(os.environ, {"MUSEGADGET_BLE_PACKET_BYTES": "80"}):
+            server = ble_server.BleServer("test", Mock(), Mock())
+        server._mtu = 517
+        self.assertEqual(server.mtu(), 83)
+        server._mtu = 23
+        self.assertEqual(server.mtu(), 23)
+
+    def test_stale_notification_and_disconnect_do_not_reach_reconnect(self):
+        server = ble_server.BleServer("test", Mock(), Mock())
+        server._adapter_path = "/org/bluez/hci1"
+        path = "/org/bluez/hci1/dev_AA"
+        server._tx = Mock(notifying=True)
+        server._disconnect_now = Mock(return_value=False)
+        server._handle_write(b"first", {"device": path, "mtu": 517})
+        epoch = server._client_epoch
+        server._handle_device_change(ble_server.DEVICE_IFACE, {"Connected": False}, [], path)
+        server._handle_write(b"second", {"device": path, "mtu": 517})
+        server._notify_current(epoch, path, b"old", 1, 1)
+        server._disconnect_current(epoch, path)
+        server._tx.notify.assert_not_called()
+        server._disconnect_now.assert_not_called()
+        server._notify_current(server._client_epoch, path, b"new", 1, 1)
+        server._tx.notify.assert_called_once_with(b"new")
+
+    def test_unsubscribed_notification_is_dropped(self):
+        server = ble_server.BleServer("test", Mock(), Mock())
+        server._device_path = "/org/bluez/hci1/dev_AA"
+        server._tx = Mock(notifying=False)
+        server._notify_current(server._client_epoch, server._device_path, b"test", 1, 1)
+        server._tx.notify.assert_not_called()
+
+    def test_second_client_cannot_replace_active_path(self):
+        callback = Mock()
+        server = ble_server.BleServer("test", callback, Mock())
+        server._adapter_path = "/org/bluez/hci1"
+        server._handle_write(b"first", {"device": "/org/bluez/hci1/dev_AA"})
+        server._handle_write(b"second", {"device": "/org/bluez/hci1/dev_BB"})
+        server._handle_write(b"foreign", {"device": "/org/bluez/hci0/dev_CC"})
+        callback.assert_called_once_with(b"first")
+        self.assertEqual(server._device_path, "/org/bluez/hci1/dev_AA")
 
 
 if __name__ == "__main__":

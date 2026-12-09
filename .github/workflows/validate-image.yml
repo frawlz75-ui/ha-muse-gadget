@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/pairing-reliability
+      - fix/ios-provisioning
       - main
   workflow_dispatch:
 permissions:
