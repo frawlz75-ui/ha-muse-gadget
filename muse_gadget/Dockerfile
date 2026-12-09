@@ -33,6 +33,11 @@ RUN uv venv --system-site-packages --python /usr/bin/python3 /opt/musegadget/ven
       "musegadget @ git+https://github.com/facebookincubator/muse-gadget-sdk@${MUSEGADGET_REF}#subdirectory=linux" \
  && uv pip install --python /opt/musegadget/venv/bin/python "websockets>=15"
 
+# Apply HA-specific patches against the pinned SDK and run offline regressions.
+COPY apply_ha_pairing_patch.py ha_network.py test_ha_pairing.py /opt/ha-pairing/
+RUN /opt/musegadget/venv/bin/python /opt/ha-pairing/apply_ha_pairing_patch.py \
+ && /opt/musegadget/venv/bin/python /opt/ha-pairing/test_ha_pairing.py
+
 # Device commands the gadget receives run as this sandbox account, never root.
 RUN useradd --uid 10001 --create-home --shell /bin/bash musecmd
 
