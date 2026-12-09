@@ -1,0 +1,31 @@
+name: Muse Gadget image validation
+on:
+  push:
+    branches:
+      - fix/pairing-reliability
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+          - runner: ubuntu-24.04
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build native image and execute embedded regression suite
+        run: docker build --progress=plain -t muse-gadget:validation muse_gadget
+      - name: Run regressions again in finished image
+        run: docker run --rm --network none --entrypoint /opt/musegadget/venv/bin/python muse-gadget:validation /opt/ha-pairing/test_ha_pairing.py
+      - name: Validate startup shell syntax
+        run: docker run --rm --network none --entrypoint /bin/sh muse-gadget:validation -n /run.sh
