@@ -29,3 +29,14 @@ What's in the image:
 
 Pairing state and the token live in the app's persistent data
 (`/data/musegadget`), so restarts and rebuilds keep the pairing.
+
+
+### Pairing reliability candidate (0.2.5)
+
+- `ble_adapter`: optional Bluetooth controller MAC address (from `bluetoothctl list`). Leave empty for automatic selection of a controller supporting GATT and LE advertising. Set to the onboard controller to avoid the HA USB radio; this does not grant exclusive controller ownership.
+- `bridge_port`: defaults to 8765. If another app already uses that host port, select a free port (e.g. 8766) and update the HA bridge URL for this gadget only. Host networking exposes the port to the LAN; use a strong bridge secret and a trusted network.
+- `pair_on_start`: false disables automatic pairing; existing paired state is unaffected.
+
+This version checks real Muse connectivity before advertising and samples in the background during BLE setup. A stale or failed sample is treated as offline. The SDK's actual credential validation still runs and must succeed before saving pairing state. If HAOS routing is unstable, pairing may still fail or be postponed.
+
+Before testing, back up the new app's /data/musegadget directory and the existing working app separately. Set the new app's adapter and nonconflicting bridge port as needed. Do not delete identity.json or pairing.json, transfer credentials from the working gadget, restart the host Bluetooth service, or change host network settings as part of this update. Test on the unpaired app first. Build-time tests exercise caching and adapter/disconnect logic without live hardware; successful build is not proof of live pairing.

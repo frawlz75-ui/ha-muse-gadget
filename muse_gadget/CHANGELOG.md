@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5 — pairing reliability (candidate)
+
+- Sample actual Muse API reachability in a background worker during setup; BLE handlers read a short-lived, fail-closed cache. Postpone opening a pairing window until a successful sample. Device-token verification, allowed-host checks, encryption and consent remain upstream.
+- Offer the existing connection instead of running network-manager lookups in the BLE path; HAOS controls network configuration.
+- Optional Bluetooth controller MAC selection; reject unavailable or incapable configured controllers. Ignore disconnects from unrelated controllers and devices.
+- Respect an explicit false for `pair_on_start`; make the panel bridge port configurable (default 8765).
+- Apply changes at image build time against exact anchors in the pinned upstream SDK; offline regression tests must pass for the image to build.
+- No host Bluetooth or network configuration is changed. Live pairing and multi-client session race testing remain required.
+
 ## 0.2.4 — 2026-12-09
 
 - Gadget code updated to Muse Gadget SDK main at e1daf8d (2026-12-09),
