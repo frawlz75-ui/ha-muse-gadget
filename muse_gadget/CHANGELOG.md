@@ -1,3 +1,11 @@
+## 0.2.6
+
+- Optional pairing_ssid (exact phone Wi-Fi name, 1–32 UTF-8 bytes); Ethernet stays unchanged, no Wi-Fi password required by the gadget.
+- Optional ble_packet_bytes (64–160, default 160) caps outgoing setup fragments without changing BlueZ MTU.
+- Log scan entry count, packet lengths, chunk indices, subscription and D-Bus notification emission; no raw payloads or SSID values in these diagnostics. Emission is not phone receipt.
+- Reject writes from competing clients; suppress already-queued notification and disconnect callbacks after a link epoch changes. Full worker/provisioning session isolation is still pending.
+- No change to native SDK readiness probe, credentials, consent, host allowlist, encryption or state storage.
+
 # Changelog
 
 ## 0.2.5 — pairing reliability (candidate)

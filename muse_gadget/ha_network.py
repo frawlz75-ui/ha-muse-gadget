@@ -5,6 +5,7 @@ perform DNS, socket or subprocess operations. A failed or expired sample is
 not online. Credential verification remains in upstream pair._verify_and_save.
 """
 import logging
+import os
 import threading
 import time
 
@@ -16,6 +17,11 @@ log = logging.getLogger("musegadget")
 class CachedNetwork:
     def __init__(self, probe=network.is_online, clock=time.monotonic,
                  interval=2.0, max_age=8.0):
+        label = os.environ.get("MUSEGADGET_PAIRING_SSID", "")
+        self._ssid = label if 0 < len(label.encode("utf-8")) <= 32 else network.CURRENT_CONNECTION_LABEL
+        if label and self._ssid != label:
+            log.warning("HA pairing SSID invalid; using current-connection label")
+        log.info("HA pairing Wi-Fi label: %s", "configured SSID" if self._ssid != network.CURRENT_CONNECTION_LABEL else "default")
         self._probe = probe
         self._clock = clock
         self._interval = interval
@@ -74,4 +80,4 @@ class CachedNetwork:
     def current_connection_entry(self):
         # HAOS owns network configuration; the gadget uses the current
         # connection rather than attempting to manage Wi-Fi from its container.
-        return {"ssid": network.CURRENT_CONNECTION_LABEL, "rssi": -40, "secure": False}
+        return {"ssid": self._ssid, "rssi": -40, "secure": False}

@@ -1,5 +1,5 @@
 name: Muse Gadget
-version: 0.2.5
+version: 0.2.6
 slug: muse_gadget
 description: >-
   Muse Home Link gadget powered by Meta's Muse Gadget SDK (Linux), running
@@ -19,9 +19,13 @@ options:
   pair_on_start: true
   ble_adapter: ""
   bridge_port: 8765
+  pairing_ssid: ""
+  ble_packet_bytes: 160
 schema:
   sdk_token: password
   bridge_secret: password
   pair_on_start: bool
   ble_adapter: str?
   bridge_port: int(1,65535)
+  pairing_ssid: str?
+  ble_packet_bytes: int(64,160)
