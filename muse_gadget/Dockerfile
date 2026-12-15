@@ -5,6 +5,10 @@ FROM python:3.13-slim-trixie
 
 # Muse Gadget SDK commit this build of the app ships. Bumping this and the
 # app version in config.yaml is the whole gadget upgrade.
+# Pin held at e1daf8d on purpose (checked 2026-12-15): upstream main has
+# restructured pair.py since, so the HA pairing patch anchors in
+# apply_ha_pairing_patch.py no longer match and the build gate refuses.
+# Re-anchor the patch against the new upstream code before bumping this.
 ARG MUSEGADGET_REF=e1daf8d6da2065692204311d57d9ac4bab690e97
 
 ENV DEBIAN_FRONTEND=noninteractive

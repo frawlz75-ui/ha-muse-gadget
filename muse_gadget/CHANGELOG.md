@@ -1,3 +1,29 @@
+## 0.3.0 — 2026-12-15
+
+Panel bridge reliability release. No pairing or credential changes.
+
+- The panel bridge is now supervised: run.sh restarts it automatically
+  if it exits. Before this, the bridge was started once with no
+  supervision, so a single crash silently killed HA panel messaging
+  until the next app restart. This was the top known defect in the
+  Muse HA setup.
+- The bridge is threaded now. A slow delivery confirmation no longer
+  blocks other panel messages behind it (the old single-threaded
+  server serialized every send behind the slowest one).
+- Sends retry the gadget socket connect for up to 20 seconds while
+  the gadget service is starting or restarting, instead of failing
+  the message immediately when the socket is not there yet.
+- New unauthenticated GET /health on the bridge: reports liveness,
+  whether the gadget socket exists, and whether a bridge secret is
+  configured. No message content is exposed.
+- Gadget SDK pin unchanged at e1daf8d (2026-12-09). A bump to current
+  upstream main (5e01115, 2026-12-15) was evaluated and deferred:
+  upstream restructured pair.py, so the HA pairing patch anchors no
+  longer match and the build gate refuses, as designed. The socket
+  path and the local message contract are unchanged upstream, so the
+  bridge work above is unaffected. Re-anchoring the pairing patch is
+  the remaining step before the next SDK bump.
+
 ## 0.2.6
 
 - Optional pairing_ssid (exact phone Wi-Fi name, 1–32 UTF-8 bytes); Ethernet stays unchanged, no Wi-Fi password required by the gadget.

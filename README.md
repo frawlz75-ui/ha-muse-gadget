@@ -6,8 +6,9 @@ A Home Assistant add-on repository containing one app:
   Home Assistant host, so the host pairs with the Muse app as a Muse Home Link
   gadget. The gadget code is pinned to a known SDK commit and installed at
   image build time, so an app rebuild is also the gadget upgrade. The HA chat
-  panel bridge is baked into the image and started by the app, so panel
-  messages survive restarts and rebuilds.
+  panel bridge is baked into the image and supervised by the app entrypoint
+  (it restarts itself if it crashes), so panel messages survive restarts
+  and rebuilds.
 
 ## Install
 

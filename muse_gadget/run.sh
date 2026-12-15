@@ -39,10 +39,20 @@ else
 fi
 
 # Panel bridge: HA core -> this listener -> the gadget's unix socket.
-# Baked into the image and started here, so it survives restarts/rebuilds.
+# Baked into the image and supervised here: if the bridge process exits,
+# this loop restarts it, so a bridge crash no longer takes panel messaging
+# down until the next app restart. (Before 0.3.0 the bridge was started
+# once, unsupervised, and a single crash killed it silently.)
 BRIDGE_PORT="$(jq -r '.bridge_port // 8765' "$OPTIONS")"
-python3 /opt/muse-bridge/muse_socket_bridge.py "$BRIDGE_PORT" &
-echo "[muse-gadget] panel bridge requested on port $BRIDGE_PORT (check listener logs)"
+(
+  while true; do
+    python3 /opt/muse-bridge/muse_socket_bridge.py "$BRIDGE_PORT"
+    bridge_rc=$?
+    echo "[muse-gadget] panel bridge exited (code $bridge_rc); restarting in 2s"
+    sleep 2
+  done
+) &
+echo "[muse-gadget] panel bridge supervisor started on port $BRIDGE_PORT"
 
 export MUSEGADGET_BLE_ADAPTER="$(jq -r '.ble_adapter // ""' "$OPTIONS")"
 export MUSEGADGET_PAIRING_SSID="$(jq -r '.pairing_ssid // ""' "$OPTIONS")"

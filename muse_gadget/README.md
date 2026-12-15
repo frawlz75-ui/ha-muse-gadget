@@ -12,12 +12,22 @@ What's in the image:
   (`MUSEGADGET_REF` in the Dockerfile). Rebuilding the app with a newer pin
   is the gadget upgrade.
 - The HA chat panel bridge (`muse_socket_bridge.py`), started by `run.sh`
-  on port 8765. The app runs on the host network (the gadget's pairing
-  replies make a live reachability check that was intermittently slow
-  through the container's bridged network), so HA core reaches the bridge
-  at the host's address on port 8765. The bridge checks a shared secret
-  (`X-Bridge-Secret`) against the `bridge_secret` app option and refuses
-  every request when no secret is set.
+  on the configured `bridge_port`. The app runs on the host network (the
+  gadget's pairing replies make a live reachability check that was
+  intermittently slow through the container's bridged network), so HA
+  core reaches the bridge at the host's address on that port. The bridge
+  checks a shared secret (`X-Bridge-Secret`) against the `bridge_secret`
+  app option and refuses every request when no secret is set.
+- Bridge supervision (0.3.0): `run.sh` runs the bridge in a restart
+  loop, so if the bridge process exits it is started again after 2
+  seconds and the exit is logged. The bridge itself is threaded, retries
+  the gadget socket for up to 20 seconds while the service is starting,
+  and answers `GET /health` with its liveness, whether the gadget
+  socket exists, and whether a secret is configured. Check it from the
+  HA terminal with `curl http://<host>:<bridge_port>/health`.
+- The gadget SDK pin in the Dockerfile is held at e1daf8d on purpose:
+  upstream main restructured pair.py, so the HA pairing patch anchors
+  no longer match. See the 0.3.0 changelog entry before bumping it.
 
 ## Configuration
 

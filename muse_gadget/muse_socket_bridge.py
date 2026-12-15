@@ -9,15 +9,28 @@ add-on network, and forwards it to the socket unchanged.
 
     POST /send   {"message": "...", "session_id": "ha-panel"}
       -> 200 {"ok": true} once the musegadget service confirms delivery
+    GET  /health
+      -> 200 {"ok": true, "socket_present": bool, "secret_configured": bool}
 
 Standard library only. Run: python3 muse_socket_bridge.py [port]
 Default port 8765. Bind is 0.0.0.0 inside the add-on container; the add-on
-network is private to the HA host. Do not publish this port to the LAN.
+runs on the host network, so keep the shared secret strong and the network
+trusted. The app entrypoint (run.sh) supervises this process and restarts
+it if it exits.
+
+Reliability notes:
+- Threaded server: one slow delivery (the gadget service can take a while
+  to confirm) never blocks other panel messages behind it.
+- If the gadget socket is missing or refusing connections because the
+  service is still starting (or restarting), /send retries the connect
+  for up to CONNECT_RETRY_S before failing, instead of dropping the
+  message on the first attempt.
 
 Authentication: callers must send an X-Bridge-Secret header matching the
 shared secret, read from $MUSE_BRIDGE_SECRET or the file named by
 $MUSE_BRIDGE_SECRET_FILE (default /tmp/muse_bridge_secret). If no secret
-is configured the bridge refuses every request (fail closed).
+is configured the bridge refuses every request (fail closed). /health is
+unauthenticated; it reports liveness only, never message content.
 """
 
 import hmac
@@ -25,9 +38,12 @@ import json
 import os
 import socket
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SOCKET_PATH = "/run/musegadget/musegadget.sock"
+CONNECT_RETRY_S = 20.0
+READ_TIMEOUT_S = 90
 
 
 def load_secret() -> str | None:
@@ -45,15 +61,42 @@ def load_secret() -> str | None:
 EXPECTED_SECRET = load_secret()
 
 
+def _connect(deadline: float) -> socket.socket:
+    """Connect to the gadget socket, retrying while it is not up yet."""
+    while True:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(SOCKET_PATH)
+            return sock
+        except (FileNotFoundError, ConnectionRefusedError):
+            sock.close()
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
+
+
 def forward(payload: dict) -> dict:
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        sock.settimeout(90)
-        sock.connect(SOCKET_PATH)
+    deadline = time.monotonic() + CONNECT_RETRY_S
+    with _connect(deadline) as sock:
+        sock.settimeout(READ_TIMEOUT_S)
         sock.sendall(json.dumps(payload).encode() + b"\n")
         return json.loads(sock.makefile("rb").readline())
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 - http.server API
+        if self.path != "/health":
+            self._reply(404, {"ok": False, "error": "unknown path"})
+            return
+        self._reply(
+            200,
+            {
+                "ok": True,
+                "socket_present": os.path.exists(SOCKET_PATH),
+                "secret_configured": EXPECTED_SECRET is not None,
+            },
+        )
+
     def do_POST(self) -> None:  # noqa: N802 - http.server API
         if self.path != "/send":
             self._reply(404, {"ok": False, "error": "unknown path"})
@@ -87,4 +130,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server.daemon_threads = True
+    print(f"[muse-bridge] listening on port {port}, socket {SOCKET_PATH}", flush=True)
+    server.serve_forever()
